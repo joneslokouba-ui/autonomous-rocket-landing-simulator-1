@@ -1,183 +1,103 @@
 import streamlit as st
 import pandas as pd
-import subprocess
-import os
-import time
-import matplotlib.pyplot as plt
-import sys
-
-# -------------------------
-# Add project root to path
-# -------------------------
-
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-sys.path.append(project_root)
 
 from config.settings import PLANET_GRAVITY, DEFAULT_PLANET
 
-# -------------------------
-# Project paths
-# -------------------------
 
-exe_path = os.path.join(
-    project_root,
-    "cmake-build-debug",
-    "rocket_sim.exe"
-)
+# --- Simulation core (from simulation/rocket.py) ---
+class Rocket:
+    def __init__(self, mass=1000.0, thrust=15000.0, altitude=0.0, velocity=0.0):
+        self.mass = mass
+        self.thrust = thrust
+        self.velocity = velocity
+        self.altitude = altitude
 
-telemetry_path = os.path.join(
-    project_root,
-    "telemetry.csv"
-)
-
-# -------------------------
-# Dashboard title
-# -------------------------
-
-st.title("🚀 AI Controlled Rocket Landing Simulator")
-
-# -------------------------
-# Planet Selection
-# -------------------------
-
-planet = st.sidebar.selectbox(
-    "Select Planet",
-    list(PLANET_GRAVITY.keys()),
-    index=list(PLANET_GRAVITY.keys()).index(DEFAULT_PLANET))
+    def update(self, dt, gravity=9.81):
+        acceleration = (self.thrust / self.mass) - gravity
+        self.velocity += acceleration * dt
+        self.altitude += self.velocity * dt
+        return self.altitude, self.velocity
 
 
-gravity = PLANET_GRAVITY[planet]
+# --- AI controller (from ai/controller.py) ---
+class LandingController:
+    def __init__(self, target_velocity=0):
+        self.target_velocity = target_velocity
 
-st.sidebar.metric(
-    label="Surface Gravity (m/s²)",
-    value=f"{gravity:.2f}"
-)
-
-#if st.button("Run Simulation"):
-   # subprocess.run(
-      #  [exe_path, str(gravity)],
-      #  cwd=os.path.dirname(exe_path)
-  #  )
+    def compute_thrust(self, rocket, gravity):
+        error = rocket.velocity - self.target_velocity
+        kp = 500
+        thrust = rocket.mass * (gravity - kp * error / 1000)
+        return max(0, thrust)
 
 
-# -------------------------
-# Mission Summary
-# -------------------------
+# --- Streamlit UI ---
+st.set_page_config(page_title="Autonomous Rocket Landing Simulator", layout="wide")
+st.title("🚀 Autonomous Rocket Landing Simulator")
+st.caption("Proportional-control landing simulation — mass, thrust, and planetary gravity driven.")
 
-st.subheader("🛰 Mission Summary")
-
-summary_col1, summary_col2, summary_col3, summary_col4 = st.columns(4)
-
-if os.path.exists(telemetry_path):
-
-    df_summary = pd.read_csv(telemetry_path)
-
-    final_velocity = df_summary["velocity"].iloc[-1]
-    final_fuel = df_summary["fuel"].iloc[-1]
-
-    if abs(final_velocity) < 3:
-        status = "SAFE LANDING"
-    else:
-        status = "HARD LANDING"
-
-    summary_col1.metric("Planet", planet)
-    summary_col2.metric("Landing Velocity (m/s)", f"{final_velocity:.2f}")
-    summary_col3.metric("Fuel Remaining", f"{final_fuel:.1f}")
-    summary_col4.metric("Status", status)
-
-else:
-
-    summary_col1.metric("Planet", planet)
-    summary_col2.metric("Landing Velocity", "N/A")
-    summary_col3.metric("Fuel Remaining", "N/A")
-    summary_col4.metric("Status", "Run Simulation")
-
-
-st.subheader("📊 Telemetry")
-
-if os.path.exists(telemetry_path):
-
-    df = pd.read_csv(telemetry_path).tail(400)
-    df = df.set_index("time")
-
-    st.write("Velocity(m/s) vs Time (s)")
-    st.line_chart(df[["velocity"]])
-
-    st.write("Throttle vs Time")
-    st.line_chart(df[["throttle"]])
-
-
-
-    df = None
-
-# -------------------------
-# Load Telemetry
-# -------------------------
-
-if os.path.exists(telemetry_path):
-
-    df_full = pd.read_csv(telemetry_path)
-
-    # Sample across the whole flight
-    sample_step = max(len(df_full) // 2000, 1)
-
-    df = df_full.iloc[::sample_step]
-
-    st.subheader("🚀 Rocket Telemetry")
-
-    # Altitude vs Time
-    st.markdown("**Altitude(m) vs Time (s)**")
-    st.line_chart(df.set_index("time")[["altitude"]])
-
-    # Velocity vs Time
-    st.markdown("**Velocity(m/s) vs Time (s)**")
-    st.line_chart(df.set_index("time")[["velocity"]])
-
-    # Fuel vs Time
-    st.markdown("**Fuel(kg) vs Time (s)**")
-    st.line_chart(df.set_index("time")[["fuel"]])
-
-    # -------------------------
-# Load Telemetry
-# -------------------------
-
-if os.path.exists(telemetry_path):
-
-    df_full = pd.read_csv(telemetry_path)
-
-    # Sample across the whole flight
-    sample_step = max(len(df_full) // 2000, 1)
-
-    df = df_full.iloc[::sample_step]
-
-    st.markdown("**Altitude vs Fuel Consumption**")
-
-    df_af = df_full[df_full["fuel"] > 0]
-
-    if len(df_af) > 0:
-
-     fig, ax = plt.subplots()
-
-     ax.plot(df_af["fuel"], df_af["altitude"])
-
-    # Reverse fuel axis so it shows 1000 → 0
-     ax.set_xlim(1000, 0)
-
-     ax.set_xlabel("Fuel (kg)")
-     ax.set_ylabel("Altitude (m)")
-     ax.set_title("Rocket Descent: Altitude vs Fuel")
-
-     st.pyplot(fig)
-
-
-    # Final descent speed
-    velocity = df_full["velocity"].iloc[-1]
-
-    st.metric(
-        label="🚀 Final Descent Speed (m/s)",
-        value=f"{velocity:.2f}"
+with st.sidebar:
+    st.header("Planet Selection")
+    planet = st.selectbox(
+        "Select Planet",
+        list(PLANET_GRAVITY.keys()),
+        index=list(PLANET_GRAVITY.keys()).index(DEFAULT_PLANET),
     )
+    gravity = PLANET_GRAVITY[planet]
+    st.metric(label="Surface gravity (m/s²)", value=f"{gravity:.2f}")
 
-    # Only ONE telemetry table
-    st.subheader("📡 Latest Telemetry (Last 10 Rows)")
-    st.dataframe(df_full.tail(10))
+    st.header("Initial Conditions")
+    mass = st.slider("Mass (kg)", 500.0, 5000.0, 1000.0, step=50.0)
+    altitude = st.slider("Initial altitude (m)", 100.0, 5000.0, 1000.0, step=50.0)
+    velocity = st.slider("Initial velocity (m/s, negative = descending)", -200.0, 50.0, -50.0, step=1.0)
+    target_velocity = st.slider("Target landing velocity (m/s)", -20.0, 5.0, 0.0, step=0.5)
+    dt = st.slider("Time step (s)", 0.01, 1.0, 0.1, step=0.01)
+    max_steps = st.slider("Max simulation steps", 100, 5000, 1000, step=100)
+    run = st.button("Run Simulation", type="primary")
+
+if run:
+    rocket = Rocket(mass=mass, thrust=0.0, altitude=altitude, velocity=velocity)
+    controller = LandingController(target_velocity=target_velocity)
+
+    history = {"time": [], "altitude": [], "velocity": [], "thrust": []}
+    t = 0.0
+
+    for step in range(max_steps):
+        thrust = controller.compute_thrust(rocket, gravity)
+        rocket.thrust = thrust
+        alt, vel = rocket.update(dt, gravity)
+
+        history["time"].append(t)
+        history["altitude"].append(alt)
+        history["velocity"].append(vel)
+        history["thrust"].append(thrust)
+
+        t += dt
+
+        if alt <= 0:
+            break
+
+    df = pd.DataFrame(history)
+
+    landed_safely = abs(df["velocity"].iloc[-1]) < 5.0 if len(df) else False
+    outcome = "✅ Soft landing" if landed_safely else "💥 Hard impact"
+
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Planet", planet)
+    col2.metric("Outcome", outcome)
+    col3.metric("Final velocity (m/s)", f"{df['velocity'].iloc[-1]:.2f}" if len(df) else "N/A")
+    col4.metric("Time to landing (s)", f"{df['time'].iloc[-1]:.1f}" if len(df) else "N/A")
+
+    st.subheader("Altitude vs Time")
+    st.line_chart(df.set_index("time")["altitude"])
+
+    st.subheader("Velocity vs Time")
+    st.line_chart(df.set_index("time")["velocity"])
+
+    st.subheader("Thrust vs Time")
+    st.line_chart(df.set_index("time")["thrust"])
+
+    with st.expander("Raw simulation data"):
+        st.dataframe(df, use_container_width=True)
+else:
+    st.info("Select a planet and initial conditions in the sidebar, then click **Run Simulation** to begin descent.")
