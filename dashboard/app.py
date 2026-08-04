@@ -1,5 +1,11 @@
 import streamlit as st
 import pandas as pd
+import os
+import sys
+
+# Allow imports from repo root (config/) since this file runs from dashboard/
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.append(project_root)
 
 from config.settings import PLANET_GRAVITY, DEFAULT_PLANET
 
