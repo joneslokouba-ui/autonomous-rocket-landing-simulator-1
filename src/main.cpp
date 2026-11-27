@@ -21,14 +21,14 @@ int main(int argc, char* argv[])
     state.gravity = gravity;
 
     state.altitude = 5000.0;
-    state.velocity = 2.0;
+    state.velocity = 0.0;
     state.acceleration = 0.0;
     state.fuel = 1000.0;
     state.throttle = 0.0;
 
     Physics physics;
 
-    Controller controller(0.6, 0.02, 0.3, true);
+    Controller controller(3.0, 0.02, 0.3, true);
 
     TelemetryWriter telemetry("telemetry.csv");
 
