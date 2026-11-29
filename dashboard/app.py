@@ -69,7 +69,7 @@ with st.sidebar:
     altitude = st.slider("Initial altitude (m)", 100.0, 5000.0, 1000.0, step=50.0)
     velocity = st.slider("Initial velocity (m/s, negative = descending)", -200.0, 50.0, -50.0, step=1.0)
     target_velocity = st.slider("Target landing velocity (m/s)", -20.0, 5.0, 0.0, step=0.5)
-    dt = st.slider("Time step (s)", 0.01, 0.2, 0.1, step=0.01)
+    dt = st.slider("Time step (s)", 0.01, 0.1, 0.1, step=0.01)
     max_steps = st.slider("Max simulation steps", 100, 5000, 1000, step=100)
     run = st.button("Run Simulation", type="primary")
 
