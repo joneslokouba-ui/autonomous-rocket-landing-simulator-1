@@ -1,3 +1,0 @@
-C:/Users/geoff/CLionProjects/rocket-landing-simulator/Cmake-build-debug/CMakeFiles/rocket_sim.dir
-C:/Users/geoff/CLionProjects/rocket-landing-simulator/Cmake-build-debug/CMakeFiles/edit_cache.dir
-C:/Users/geoff/CLionProjects/rocket-landing-simulator/Cmake-build-debug/CMakeFiles/rebuild_cache.dir
