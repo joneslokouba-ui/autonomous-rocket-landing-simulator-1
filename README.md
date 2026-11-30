@@ -39,7 +39,7 @@ The controller follows an altitude-dependent speed profile instead of aiming for
    the deceleration the engine can add on top of gravity. High up the rocket may fall fast; near the
    ground the wanted speed shrinks towards the touchdown speed.
 2. **Touchdown speed.** The wanted speed never gets closer to zero than the chosen touchdown speed
-   (at least 0.5 m/s), so the rocket always reaches the ground.
+   (at least 0.5 m/s in the dashboard, 2 m/s in the C++ engine), so the rocket always reaches the ground.
 3. **Correction.** Thrust = gravity compensation plus a correction proportional to the speed error,
    limited between zero and the engine maximum (30 m/s² of thrust acceleration at full throttle).
 4. **C++ engine extras.** A full PID controller with anti-windup (the integral only accumulates
